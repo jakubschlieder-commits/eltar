@@ -20,8 +20,9 @@ jobs:
       - name: Start clean Android 15 emulator
         run: |
           sudo chmod 666 /dev/kvm
-          sdkmanager "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
-          echo no | avdmanager create avd -n mailtest -k "system-images;android-35;google_apis;x86_64" -d pixel_6
+          manager=$(find -L "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -1)
+          "$manager" "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
+          echo no | "$(dirname "$manager")/avdmanager" create avd -n mailtest -k "system-images;android-35;google_apis;x86_64" -d pixel_6
           "$ANDROID_HOME/emulator/emulator" -avd mailtest -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > emulator.log 2>&1 &
           timeout 180 adb wait-for-device || { tail -50 emulator.log; exit 1; }
           timeout 180 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
@@ -41,11 +42,15 @@ jobs:
           grep -q "Zatím bez kontroly" home.xml
           if grep -Eq 'Hlídané schránky|schránek hlídáno|PŘIPRAVENO' home.xml; then exit 1; fi
           adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable
           sleep 3
           screen offline
           grep -q CHYBA offline.xml
           adb shell cmd connectivity airplane-mode disable
-          sleep 5
+          adb shell svc wifi enable
+          adb shell svc data enable
+          sleep 10
           screen restored
           grep -q 'OK' restored.xml
           python3 - <<'PY'
