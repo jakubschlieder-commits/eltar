@@ -20,13 +20,25 @@ jobs:
       - name: Start clean Android 15 emulator
         run: |
           sudo chmod 666 /dev/kvm
+          export ANDROID_USER_HOME="$RUNNER_TEMP/mail-android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           manager=$(find -L "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -1)
           "$manager" "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
           echo no | "$(dirname "$manager")/avdmanager" create avd -n mailtest -k "system-images;android-35;google_apis;x86_64" -d pixel_6
-          "$ANDROID_HOME/emulator/emulator" -avd mailtest -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > emulator.log 2>&1 &
+          avdfile=$(find "$RUNNER_TEMP" "$HOME" -name mailtest.ini -type f -print -quit 2>/dev/null)
+          test -n "$avdfile"
+          export ANDROID_AVD_HOME="$(dirname "$avdfile")"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep mailtest
+          "$ANDROID_HOME/emulator/emulator" -avd mailtest -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -camera-back none -camera-front none > emulator.log 2>&1 &
+          emulator_pid=$!
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          timeout 150 "$ANDROID_HOME/platform-tools/adb" wait-for-device || { tail -50 emulator.log; exit 1; }
-          timeout 150 bash -c 'until "$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          for n in {1..75}; do
+            kill -0 "$emulator_pid" || { tail -50 emulator.log; exit 1; }
+            if "$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed | grep -q 1; then break; fi
+            sleep 2
+          done
+          tail -10 emulator.log
           "$ANDROID_HOME/platform-tools/adb" shell input keyevent 82
           sleep 6
       - name: Install and check the home screen and form
