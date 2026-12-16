@@ -3,6 +3,7 @@ name: Build ELTAR Mail APK
 on:
   push:
     branches: [main]
+    paths-ignore: ['README.md', 'downloads/**']
   workflow_dispatch:
 
 permissions:
@@ -23,18 +24,27 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Build debug APK
+      - name: Build unsigned release
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon clean assembleDebug
+          ./gradlew --no-daemon clean assembleRelease
 
-      - name: Prepare APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk ELTAR-Mail-1.2.0.apk
+      - name: Verify release and prepare local signing dependency
+        run: |
+          cp app/build/outputs/apk/release/app-release-unsigned.apk unsigned.apk
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/zipalign" -c 4 unsigned.apk
+          "$tools/aapt" dump badging unsigned.apk | head -20
+          jarfile=$(find "$HOME/.gradle/caches/modules-2/files-2.1/com.android.tools.build/apksig" -name 'apksig-*.jar' | head -1)
+          cp "$jarfile" apksig.jar
+          sha256sum unsigned.apk apksig.jar
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ELTAR-Mail-APK
-          path: ELTAR-Mail-1.2.0.apk
+          path: |
+            unsigned.apk
+            apksig.jar
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 2

@@ -7,6 +7,7 @@ import java.util.List;
 /** Serializes checks so manual and periodic runs cannot generate duplicate alerts. */
 public final class MailChecker {
     private static final Object CHECK_LOCK = new Object();
+    static volatile Runnable onFinished;
     private MailChecker() {}
 
     public static void checkAll(Context context) {
@@ -17,6 +18,10 @@ public final class MailChecker {
                 if (old.paused) continue;
                 checkOne(c, old);
             }
+            new android.os.Handler(c.getMainLooper()).post(() -> {
+                Runnable refresh = onFinished;
+                if (refresh != null) refresh.run();
+            });
         }
     }
 

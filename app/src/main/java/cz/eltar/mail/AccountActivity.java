@@ -4,14 +4,11 @@ import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.provider.MediaStore;
 import android.text.InputType;
 import android.util.Patterns;
-import android.view.Gravity;
 import android.view.WindowInsets;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -69,13 +66,6 @@ public class AccountActivity extends Activity {
         label(content,"E-MAILOVÁ ADRESA");
         email = Ui.entry(this,"info@domena.cz",InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
         control(content,email);
-        label(content,"RYCHLÁ PŘEDVOLBA");
-        LinearLayout presets = Ui.row(this);
-        addPreset(presets,"Seznam", "imap.seznam.cz", "https://email.seznam.cz");
-        addPreset(presets,"Centrum", "imap.centrum.cz", "https://webmail.centrum.cz");
-        addPreset(presets,"WEDOS", "imap.wedos.net", "");
-        content.addView(presets, Ui.lp(this,-1,42));
-        Ui.vSpace(this,content,16);
         label(content,"IMAP SERVER (SSL, PORT 993)");
         host = Ui.entry(this,"imap.domena.cz",InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         control(content,host);
@@ -99,17 +89,6 @@ public class AccountActivity extends Activity {
             url.setText(editing.webUrl);
             if (!editing.iconFilename.isEmpty()) iconButton.setText("✓ Vlastní ikona je nastavena");
         }
-    }
-
-    private void addPreset(LinearLayout parent, String title, String hostname, String webmail) {
-        TextView b = Ui.button(this,title,Ui.CARD); b.setTextSize(12);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,-1,1);
-        lp.rightMargin = Ui.dp(this,6);
-        parent.addView(b,lp);
-        b.setOnClickListener(v -> {
-            host.setText(hostname);
-            if (!webmail.isEmpty() && url.getText().toString().trim().isEmpty()) url.setText(webmail);
-        });
     }
 
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {

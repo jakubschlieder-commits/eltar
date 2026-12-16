@@ -1,0 +1,17 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="116dp" android:height="42dp"
+    android:viewportWidth="156" android:viewportHeight="57">
+    <!-- ELTAR chevrons -->
+    <path android:fillColor="#FAFCFF" android:pathData="M0,17 L29,0 39,5.7 0,29 Z M0,30 L39,51 29,57 0,43 Z"/>
+    <path android:fillColor="#007AF2" android:pathData="M7,29 L29,16 39,22 17,35 Z M21,37.5 L31.5,31.5 44,40.5 33.5,46 Z"/>
+    <!-- ELTAR -->
+    <path android:fillColor="#FAFCFF" android:pathData="M46,18 H66 V23 H52 V26.5 H64 V31.5 H52 V35 H66 V40 H46 Z
+        M69,18 H75 V35 H88 V40 H69 Z
+        M84,18 H105 V23.5 H97.5 V40 H91.5 V23.5 H84 Z
+        M101,40 L114.5,18 H120 L134,40 H126.8 L117.2,24.8 108,40 Z
+        M130,18 H147 C153,18 155,21 155,25.5 C155,29 153,31.5 149,32 L156,40 H148 L141,32 H137 V40 H131 V27 H146 Q149,27 149,25 Q149,23 146,23 H130 Z"/>
+    <!-- MAIL -->
+    <path android:fillColor="#FAFCFF" android:pathData="M46,50 V43 H48 L50.4,47.5 52.8,43 H54.8 V50 H53 V46 L51.1,50 H49.7 L47.8,46 V50 Z
+        M55.5,50 L58.6,43 H60.8 L64,50 H62 L61.5,48.6 H57.9 L57.4,50 Z M58.5,47.2 H60.9 L59.7,44.5 Z
+        M64.8,43 H66.6 V50 H64.8 Z M68,43 H69.8 V48.4 H74 V50 H68 Z"/>
+</vector>

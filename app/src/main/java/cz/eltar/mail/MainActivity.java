@@ -8,7 +8,9 @@ import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
-import android.graphics.Typeface;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
@@ -30,6 +32,17 @@ import java.util.List;
 public class MainActivity extends Activity {
     private LinearLayout root;
     private boolean running = false;
+    private ScrollView scroll;
+    private TextView pill;
+    private boolean failed;
+    private ConnectivityManager connectivity;
+    private final ConnectivityManager.NetworkCallback networkCallback = new ConnectivityManager.NetworkCallback() {
+        @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities caps) { updateStatus(); }
+        @Override public void onLost(Network n) { updateStatus(); }
+    };
+    private final Runnable periodicRefresh = () -> {
+        if (!isFinishing() && !isDestroyed() && !running) render();
+    };
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -41,10 +54,32 @@ public class MainActivity extends Activity {
             getWindow().getDecorView().post(() -> requestPermissions(
                     new String[]{Manifest.permission.POST_NOTIFICATIONS}, 100));
         }
-        render();
+        connectivity = getSystemService(ConnectivityManager.class);
     }
 
-    @Override protected void onResume() { super.onResume(); if (root != null) render(); }
+    @Override protected void onResume() {
+        super.onResume();
+        render();
+        connectivity.registerDefaultNetworkCallback(networkCallback, new android.os.Handler(getMainLooper()));
+        MailChecker.onFinished = periodicRefresh;
+    }
+
+    @Override protected void onPause() {
+        if (MailChecker.onFinished == periodicRefresh) MailChecker.onFinished = null;
+        connectivity.unregisterNetworkCallback(networkCallback);
+        super.onPause();
+    }
+
+    private void updateStatus() {
+        NetworkCapabilities caps = connectivity.getNetworkCapabilities(connectivity.getActiveNetwork());
+        boolean online = caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        boolean error = failed || !online;
+        pill.setText(error ? "●  CHYBA" : "●  OK");
+        pill.setTextColor(error ? Ui.RED : Ui.GREEN);
+        pill.setContentDescription(!online ? "CHYBA – bez internetu" :
+                failed ? "CHYBA – kontrola schránky se nezdařila" : "OK");
+    }
 
     private void addAccount() { startActivityForResult(new Intent(this, AccountActivity.class), 201); }
     private void editAccount(Account a) {
@@ -89,26 +124,29 @@ public class MainActivity extends Activity {
             });
         }
         setContentView(root);
-        ScrollView scroll = new ScrollView(this); scroll.setFillViewport(false);
+        int previousY = scroll == null ? 0 : scroll.getScrollY();
+        scroll = new ScrollView(this);
+        if (previousY > 0) scroll.post(() -> scroll.scrollTo(0, previousY));
         scroll.setVerticalScrollBarEnabled(false);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         LinearLayout body = Ui.col(this); Ui.padding(this, body, 17, 18, 17, 24);
         scroll.addView(body);
-        addHeader(body, accounts);
-        Ui.vSpace(this, body, 28);
-        addCheckCard(body);
-        Ui.vSpace(this, body, 28);
-        LinearLayout titleRow = Ui.row(this);
-        TextView heading = Ui.label(this, "Hlídané schránky", 22, Ui.TEXT, true);
-        titleRow.addView(heading, new LinearLayout.LayoutParams(0, Ui.dp(this, 40), 1));
-        TextView plus = Ui.label(this, "+", 26, Ui.BLUE, true);
-        plus.setGravity(Gravity.CENTER);
-        plus.setContentDescription("Přidat e-mailovou schránku");
-        plus.setBackground(Ui.bg(this, Ui.CARD, 14, Ui.BLUE, 1));
-        titleRow.addView(plus, Ui.lp(this, 44, 44));
-        plus.setOnClickListener(v -> addAccount());
-        body.addView(titleRow);
-        Ui.vSpace(this, body, 13);
+        long lastCheck = 0;
+        failed = false;
+        for (Account a : accounts) {
+            if (a.paused) continue;
+            failed |= a.failureCount > 0;
+            lastCheck = Math.max(lastCheck, a.lastCheck);
+        }
+        addHeader(body);
+        Ui.vSpace(this, body, 19);
+        addCheckCard(body, lastCheck);
+        Ui.vSpace(this, body, 17);
+        View line = new View(this);
+        line.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{0x00304C68, 0xFF365472, 0x00304C68}));
+        body.addView(line, Ui.lp(this, -1, 1));
+        Ui.vSpace(this, body, 17);
         if (accounts.isEmpty()) {
             TextView empty = Ui.label(this, "Zatím nehlídáš žádnou schránku.\n\nKlepni na + a přidej první e-mail.", 16, Ui.MUTED, false);
             empty.setGravity(Gravity.CENTER); Ui.padding(this, empty, 24, 28, 24, 28);
@@ -120,25 +158,20 @@ public class MainActivity extends Activity {
                 Ui.vSpace(this, body, 10);
             }
         }
-        addFooter(accounts);
     }
 
-    private void addHeader(LinearLayout body, List<Account> accounts) {
+    private void addHeader(LinearLayout body) {
         LinearLayout header = Ui.row(this);
-        LinearLayout brand = Ui.col(this);
-        TextView name = Ui.label(this, "◀ ELTAR", 27, Ui.TEXT, true);
-        name.setLetterSpacing(0.02f);
-        TextView subtitle = Ui.label(this, "     MAIL", 10, Ui.BLUE, true);
-        brand.addView(name); brand.addView(subtitle);
-        header.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
-        int broken = 0, active = 0;
-        for (Account a : accounts) if (!a.paused) { active++; if (a.failureCount > 0) broken++; }
-        String statusText = active == 0 ? "○ PŘIPRAVENO" : (broken == 0 ? "● AKTIVNÍ" : "● PROBLÉM");
-        int statusColor = active == 0 ? Ui.MUTED : (broken == 0 ? Ui.GREEN : Ui.RED);
-        TextView pill = Ui.label(this, statusText, 13, statusColor, true);
-        Ui.padding(this, pill, 12, 10, 12, 10);
-        pill.setBackground(Ui.bg(this, Ui.CARD, 14, 0, 0));
+        ImageView brand = new ImageView(this);
+        brand.setImageResource(R.drawable.eltar_mail);
+        brand.setContentDescription("ELTAR Mail");
+        brand.setScaleType(ImageView.ScaleType.FIT_START);
+        header.addView(brand, new LinearLayout.LayoutParams(0, Ui.dp(this, 40), 1));
+        pill = Ui.label(this, "", 13, Ui.GREEN, true);
+        Ui.padding(this, pill, 12, 8, 12, 8);
+        pill.setBackground(Ui.bg(this, Ui.CARD, 11, 0, 0));
         header.addView(pill, Ui.lp(this, -2, -2));
+        updateStatus();
         TextView gear = Ui.label(this, "⚙", 26, Ui.TEXT, true);
         gear.setGravity(Gravity.CENTER);
         gear.setContentDescription("Správa schránek");
@@ -149,29 +182,43 @@ public class MainActivity extends Activity {
                 .setItems(new String[]{"Přidat schránku", "Zkontrolovat teď", "O aplikaci"}, (d, choice) -> {
                     if (choice == 0) addAccount();
                     else if (choice == 1) manualCheck();
-                    else new AlertDialog.Builder(this).setTitle("ELTAR Mail 1.2")
+                    else new AlertDialog.Builder(this).setTitle("ELTAR Mail 1.2.1")
                             .setMessage("Jednoduchý lokální hlídač e-mailů. Kontroluje pouze příchod nových zpráv a dnešní počet. Žádné e-maily nečte ani neukládá.\n\nAutomatická kontrola probíhá přibližně každých 30 minut podle možností systému Android. Data neopouštějí telefon ani servery jednotlivých e-mailových služeb.")
                             .setPositiveButton("Rozumím",null).show();
                 }).show();
         });
+        TextView plus = Ui.label(this, "+", 26, 0xFF80C6FF, false);
+        plus.setContentDescription("Přidat e-mailovou schránku");
+        plus.setGravity(Gravity.CENTER);
+        Ui.padding(this, plus, 0, 0, 0, 2);
+        plus.setBackground(Ui.bg(this, Ui.CARD, 14, 0xFF355978, 1));
+        plus.setOnClickListener(v -> addAccount());
+        header.addView(plus, Ui.lp(this, 48, 48));
         body.addView(header);
     }
 
-    private void addCheckCard(LinearLayout body) {
+    private void addCheckCard(LinearLayout body, long lastCheck) {
         LinearLayout card = Ui.row(this);
-        Ui.padding(this, card, 20, 21, 14, 21);
-        card.setBackground(Ui.bg(this, Ui.CARD, 19, Ui.BLUE, 2));
-        TextView icon = Ui.label(this, running ? "◌" : "⟳", 30, Ui.MUTED, true);
-        icon.setGravity(Gravity.CENTER);
-        icon.setBackground(Ui.bg(this, Color.rgb(32, 54, 80), 50, 0, 0));
-        card.addView(icon, Ui.lp(this, 56, 56));
-        LinearLayout content = Ui.col(this); Ui.padding(this, content, 16, 0, 0, 0);
-        TextView t = Ui.label(this, running ? "Kontroluji poštu…" : "Zkontrolovat teď", 22, Ui.TEXT, true);
-        TextView sub = Ui.label(this, "Automaticky každých 30 min • Prověřit vše", 13, Ui.MUTED, false);
-        content.addView(t); Ui.vSpace(this, content, 5); content.addView(sub);
+        Ui.padding(this, card, 13, 12, 15, 12);
+        card.setBackground(Ui.bg(this, 0xFF132D46, 16, 0xFF398DCC, 1));
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(R.drawable.ic_check_mail);
+        Ui.padding(this, icon, 9, 9, 9, 9);
+        icon.setBackground(Ui.bg(this, 0xFF164465, 22, 0, 0));
+        card.addView(icon, Ui.lp(this, 40, 40));
+        LinearLayout content = Ui.col(this);
+        Ui.padding(this, content, 12, 0, 5, 0);
+        TextView t = Ui.label(this, "Zkontrolovat teď", 18, Ui.TEXT, true);
+        String when = lastCheck == 0 ? "Zatím bez kontroly" :
+                "Poslední kontrola " + (isToday(lastCheck)
+                        ? "dnes v " + DateFormat.format("HH:mm", lastCheck) : time(lastCheck));
+        TextView sub = Ui.label(this, running ? "Probíhá kontrola…" : when, 13, 0xFFA8BDD1, false);
+        content.addView(t);
+        Ui.vSpace(this, content, 2);
+        content.addView(sub);
         card.addView(content, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView arrow = Ui.label(this, "›", 33, Ui.MUTED, false);
-        card.addView(arrow); card.setOnClickListener(v -> manualCheck());
+        card.addView(Ui.label(this, "›", 26, Ui.MUTED, false));
+        card.setOnClickListener(v -> manualCheck());
         body.addView(card);
     }
 
@@ -190,7 +237,7 @@ public class MainActivity extends Activity {
         int color;
         if (a.paused) { text = "⏸ Pozastaveno"; color = Ui.MUTED; }
         else if (a.failureCount > 0) {
-            text = "! Kontrola se nezdařila • " + time(a.lastSuccess);
+            text = "! Kontrola se nezdařila • " + time(a.lastCheck);
             color = Ui.RED;
         } else if (a.lastSuccess == 0) {
             text = "○ Čeká na první kontrolu"; color = Ui.MUTED;
@@ -233,22 +280,6 @@ public class MainActivity extends Activity {
         icon.setGravity(Gravity.CENTER);
         icon.setBackground(Ui.bg(this, Color.rgb(32, 53, 78), 50, 0, 0));
         return icon;
-    }
-
-    private void addFooter(List<Account> accounts) {
-        LinearLayout footer = Ui.col(this);
-        Ui.padding(this, footer, 18, 12, 18, 14);
-        footer.setBackground(Ui.bg(this, Color.rgb(12, 22, 35), 0,
-                Color.rgb(25, 45, 70), 1));
-        int count = 0; long last = 0;
-        for (Account a : accounts) {
-            if (!a.paused) count++;
-            if (!a.paused && a.lastSuccess > last) last = a.lastSuccess;
-        }
-        String state = count + (count == 1 ? " schránka hlídána" : count < 5 && count > 1 ? " schránky hlídány" : " schránek hlídáno");
-        footer.addView(Ui.label(this, "●  " + state, 14, Ui.GREEN, false));
-        footer.addView(Ui.label(this, "Automatická kontrola každých 30 min • Naposledy: " + time(last), 12, Ui.MUTED, false));
-        root.addView(footer);
     }
 
     private void openWebmail(Account a) {
@@ -295,7 +326,7 @@ public class MainActivity extends Activity {
         running = true; render();
         new Thread(() -> {
             try { MailChecker.checkAll(getApplicationContext()); }
-            finally { runOnUiThread(() -> { running = false; if (!isFinishing()) render(); }); }
+            finally { runOnUiThread(() -> { running = false; if (!isFinishing() && !isDestroyed()) render(); }); }
         },"eltar-mail-manual").start();
     }
 }
