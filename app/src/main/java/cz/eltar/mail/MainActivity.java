@@ -182,7 +182,7 @@ public class MainActivity extends Activity {
                 .setItems(new String[]{"Přidat schránku", "Zkontrolovat teď", "O aplikaci"}, (d, choice) -> {
                     if (choice == 0) addAccount();
                     else if (choice == 1) manualCheck();
-                    else new AlertDialog.Builder(this).setTitle("ELTAR Mail 1.2.2")
+                    else new AlertDialog.Builder(this).setTitle("ELTAR Mail 1.2.3")
                             .setMessage("Jednoduchý lokální hlídač e-mailů. Kontroluje pouze příchod nových zpráv a dnešní počet. Žádné e-maily nečte ani neukládá.\n\nAutomatická kontrola probíhá přibližně každých 30 minut podle možností systému Android. Data neopouštějí telefon ani servery jednotlivých e-mailových služeb.")
                             .setPositiveButton("Rozumím",null).show();
                 }).show();
