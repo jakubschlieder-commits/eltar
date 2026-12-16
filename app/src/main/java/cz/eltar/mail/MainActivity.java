@@ -36,6 +36,13 @@ public class MainActivity extends Activity {
     private TextView pill;
     private boolean failed;
     private ConnectivityManager connectivity;
+    private final android.os.Handler statusHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable statusRefresh = new Runnable() {
+        @Override public void run() {
+            updateStatus();
+            statusHandler.postDelayed(this, 2000);
+        }
+    };
     private final ConnectivityManager.NetworkCallback networkCallback = new ConnectivityManager.NetworkCallback() {
         @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities caps) { updateStatus(); }
         @Override public void onLost(Network n) { updateStatus(); }
@@ -62,10 +69,13 @@ public class MainActivity extends Activity {
         render();
         connectivity.registerDefaultNetworkCallback(networkCallback, new android.os.Handler(getMainLooper()));
         MailChecker.onFinished = periodicRefresh;
+        statusHandler.removeCallbacks(statusRefresh);
+        statusHandler.postDelayed(statusRefresh, 2000);
     }
 
     @Override protected void onPause() {
         if (MailChecker.onFinished == periodicRefresh) MailChecker.onFinished = null;
+        statusHandler.removeCallbacks(statusRefresh);
         connectivity.unregisterNetworkCallback(networkCallback);
         super.onPause();
     }
@@ -75,10 +85,15 @@ public class MainActivity extends Activity {
         boolean online = caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
                 && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
         boolean error = failed || !online;
-        pill.setText(error ? "●  CHYBA" : "●  OK");
-        pill.setTextColor(error ? Ui.RED : Ui.GREEN);
-        pill.setContentDescription(!online ? "CHYBA – bez internetu" :
-                failed ? "CHYBA – kontrola schránky se nezdařila" : "OK");
+        String label = error ? "●  CHYBA" : "●  OK";
+        String description = !online ? "CHYBA – bez internetu" :
+                failed ? "CHYBA – kontrola schránky se nezdařila" : "OK";
+        if (!label.contentEquals(pill.getText())) {
+            pill.setText(label);
+            pill.setTextColor(error ? Ui.RED : Ui.GREEN);
+        }
+        if (!description.contentEquals(pill.getContentDescription() == null ? "" : pill.getContentDescription()))
+            pill.setContentDescription(description);
     }
 
     private void addAccount() { startActivityForResult(new Intent(this, AccountActivity.class), 201); }
@@ -182,7 +197,7 @@ public class MainActivity extends Activity {
                 .setItems(new String[]{"Přidat schránku", "Zkontrolovat teď", "O aplikaci"}, (d, choice) -> {
                     if (choice == 0) addAccount();
                     else if (choice == 1) manualCheck();
-                    else new AlertDialog.Builder(this).setTitle("ELTAR Mail 1.2.3")
+                    else new AlertDialog.Builder(this).setTitle("ELTAR Mail 1.2.4")
                             .setMessage("Jednoduchý lokální hlídač e-mailů. Kontroluje pouze příchod nových zpráv a dnešní počet. Žádné e-maily nečte ani neukládá.\n\nAutomatická kontrola probíhá přibližně každých 30 minut podle možností systému Android. Data neopouštějí telefon ani servery jednotlivých e-mailových služeb.")
                             .setPositiveButton("Rozumím",null).show();
                 }).show();
