@@ -23,6 +23,8 @@ ELTAR Mail slouží pouze ke sledování doručených zpráv ve více schránká
 
 ## APK a sestavení
 
+**[Stáhnout ELTAR Mail 1.2.0 APK](downloads/ELTAR-Mail-1.2.0.apk)**
+
 Hotový instalační soubor **ELTAR-Mail-1.2.0.apk** vytváří GitHub Actions po každé změně v hlavní větvi. V repozitáři otevři **Actions → Build ELTAR Mail APK** a u posledního úspěšného běhu stáhni artefakt **ELTAR-Mail-APK**.
 
 Projekt lze sestavit také ručně v Android Studiu:
