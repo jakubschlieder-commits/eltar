@@ -1,6 +1,6 @@
 # ELTAR Mail — Android aplikace (zdrojový projekt)
 
-**Verze 1.2.3, minimum Android 8.0 (API 26).**
+**Verze 1.2.4, minimum Android 8.0 (API 26).**
 
 ELTAR Mail slouží pouze ke sledování doručených zpráv ve více schránkách. Na hlavní obrazovce je u každé schránky počet e-mailů doručených dnes od místní půlnoci. Nově zachycené e-maily se hlásí systémovou notifikací.
 
@@ -23,9 +23,9 @@ ELTAR Mail slouží pouze ke sledování doručených zpráv ve více schránká
 
 ## APK a sestavení
 
-**[Stáhnout ELTAR Mail 1.2.3 APK](https://github.com/jakubschlieder-commits/eltar/raw/main/downloads/ELTAR-Mail-1.2.3.apk)**
+**[Stáhnout ELTAR Mail 1.2.4 APK](https://github.com/jakubschlieder-commits/eltar/raw/main/downloads/ELTAR-Mail-1.2.4.apk)**
 
-Verze 1.2.3 přináší novou ikonu ELTAR s obálkou. Nainstaluj ji přímo přes 1.2.1 nebo 1.2.2, které mají stejný podpis i identifikátor `cz.eltar.mail.app`. Při první instalaci povol oznámení. Pokud ještě používáš vývojovou verzi 1.2.0, nová aplikace se nainstaluje vedle ní a schránky je třeba zadat znovu.
+Verze 1.2.4 obsahuje novou ikonu ELTAR s obálkou a spolehlivější aktualizaci stavu připojení na otevřené obrazovce. Nainstaluj ji přímo přes 1.2.1 až 1.2.3, které mají stejný podpis i identifikátor `cz.eltar.mail.app`. Při první instalaci povol oznámení. Pokud ještě používáš vývojovou verzi 1.2.0, nová aplikace se nainstaluje vedle ní a schránky je třeba zadat znovu.
 
 Zelené **OK** znamená, že je dostupný internet a žádná zapnutá schránka nehlásí chybu. Červená **CHYBA** označuje výpadek připojení nebo neúspěšnou kontrolu zapnuté schránky. Pod tlačítkem je čas posledního pokusu o kontrolu včetně neúspěšného. Bez první kontroly se místo času zobrazí „Zatím bez kontroly“.
 

@@ -2,7 +2,7 @@ name: Test signed ELTAR Mail on Android
 on:
   push:
     branches: [main]
-    paths: ['downloads/ELTAR-Mail-1.2.3.apk', '.github/workflows/test-apk.yml']
+    paths: ['downloads/ELTAR-Mail-1.2.4.apk', '.github/workflows/test-apk.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,7 +16,7 @@ jobs:
           persist-credentials: false
       - name: Verify APK signature
         run: |
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs downloads/ELTAR-Mail-1.2.3.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs downloads/ELTAR-Mail-1.2.4.apk
       - name: Start clean Android 15 emulator
         run: |
           sudo chmod 666 /dev/kvm
@@ -44,8 +44,8 @@ jobs:
       - name: Install and check the home screen and form
         run: |
           adb install -g downloads/ELTAR-Mail-1.2.2.apk
-          adb install -r -g downloads/ELTAR-Mail-1.2.3.apk
-          adb shell dumpsys package cz.eltar.mail.app | grep 'versionName=1.2.3'
+          adb install -r -g downloads/ELTAR-Mail-1.2.4.apk
+          adb shell dumpsys package cz.eltar.mail.app | grep 'versionName=1.2.4'
           adb shell am start -W -n cz.eltar.mail.app/cz.eltar.mail.MainActivity
           sleep 3
           screen() {
