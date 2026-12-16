@@ -21,9 +21,11 @@ ELTAR Mail slouží pouze ke sledování doručených zpráv ve více schránká
 - Hesla uložená šifrovaně pomocí **AES-GCM + Android Keystore**. Nezálohuje se ani heslo, ani šifrovací klíč. Žádná telemetrie nebo prostřední server ELTARu.
 - Aplikace komunikuje pouze přímo s nastavenými IMAP servery. Servery ELTARu se nepoužívají.
 
-## Sestavení APK ve Windows
+## APK a sestavení
 
-Toto je **kompletní projekt Android Studio**, nikoliv už zkompilovaný APK. V prostředí, kde vznikl, nebylo Android SDK, takže nebylo možné sestavit ani otestovat instalaci APK na telefonu.
+Hotový instalační soubor **ELTAR-Mail-1.2.0.apk** vytváří GitHub Actions po každé změně v hlavní větvi. V repozitáři otevři **Actions → Build ELTAR Mail APK** a u posledního úspěšného běhu stáhni artefakt **ELTAR-Mail-APK**.
+
+Projekt lze sestavit také ručně v Android Studiu:
 
 1. Nainstaluj **Android Studio** a v SDK Manageru přidej **Android SDK Platform 35** (Android 15), Android SDK Build-Tools a JDK 17 nebo novější (Android Studio jej obvykle má).
 2. Rozbal složku `ELTAR-Mail` a ve Studiu ji otevři přes **Open**. Povol Gradle Sync.
