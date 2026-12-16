@@ -40,7 +40,7 @@ jobs:
           done
           tail -10 emulator.log
           "$ANDROID_HOME/platform-tools/adb" shell input keyevent 82
-          sleep 6
+          sleep 14
       - name: Install and check the home screen and form
         run: |
           adb install -g downloads/ELTAR-Mail-1.2.1.apk
@@ -49,6 +49,17 @@ jobs:
           screen() {
             adb shell uiautomator dump /sdcard/mail.xml
             adb pull /sdcard/mail.xml "$1.xml"
+            if grep -q 'Pixel Launcher' "$1.xml" && grep -q 'aerr_close' "$1.xml"; then
+              python3 - "$1.xml" <<'PY'
+          import re, subprocess, sys, xml.etree.ElementTree as ET
+          close = ET.parse(sys.argv[1]).find(".//node[@resource-id='android:id/aerr_close']")
+          x, y, x2, y2 = map(int, re.findall(r'\d+',close.get("bounds")))
+          subprocess.run(["adb","shell","input","tap",str((x+x2)//2),str((y+y2)//2)],check=True)
+          PY
+              sleep 2
+              adb shell uiautomator dump /sdcard/mail.xml
+              adb pull /sdcard/mail.xml "$1.xml"
+            fi
             adb exec-out screencap -p > "$1.png"
           }
           screen home
