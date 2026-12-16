@@ -148,7 +148,7 @@ public class MainActivity extends Activity {
         body.addView(line, Ui.lp(this, -1, 1));
         Ui.vSpace(this, body, 17);
         if (accounts.isEmpty()) {
-            TextView empty = Ui.label(this, "Zatím nehlídáš žádnou schránku.\n\nKlepni na + a přidej první e-mail.", 16, Ui.MUTED, false);
+            TextView empty = Ui.label(this, "Zatím nehlídáš žádnou schránku.\n\nV nastavení vyber „Přidat schránku“.", 16, Ui.MUTED, false);
             empty.setGravity(Gravity.CENTER); Ui.padding(this, empty, 24, 28, 24, 28);
             empty.setBackground(Ui.bg(this, Ui.CARD, 18, Ui.BLUE, 1));
             body.addView(empty, Ui.lp(this, -1, -2));
@@ -174,26 +174,19 @@ public class MainActivity extends Activity {
         updateStatus();
         TextView gear = Ui.label(this, "⚙", 26, Ui.TEXT, true);
         gear.setGravity(Gravity.CENTER);
-        gear.setContentDescription("Správa schránek");
-        LinearLayout.LayoutParams gp = Ui.lp(this, 46, 46); gp.leftMargin = Ui.dp(this, 10);
+        gear.setContentDescription("Nastavení");
+        LinearLayout.LayoutParams gp = Ui.lp(this, 48, 48); gp.leftMargin = Ui.dp(this, 10);
         header.addView(gear, gp);
         gear.setOnClickListener(v -> {
             new AlertDialog.Builder(this).setTitle("ELTAR Mail")
                 .setItems(new String[]{"Přidat schránku", "Zkontrolovat teď", "O aplikaci"}, (d, choice) -> {
                     if (choice == 0) addAccount();
                     else if (choice == 1) manualCheck();
-                    else new AlertDialog.Builder(this).setTitle("ELTAR Mail 1.2.1")
+                    else new AlertDialog.Builder(this).setTitle("ELTAR Mail 1.2.2")
                             .setMessage("Jednoduchý lokální hlídač e-mailů. Kontroluje pouze příchod nových zpráv a dnešní počet. Žádné e-maily nečte ani neukládá.\n\nAutomatická kontrola probíhá přibližně každých 30 minut podle možností systému Android. Data neopouštějí telefon ani servery jednotlivých e-mailových služeb.")
                             .setPositiveButton("Rozumím",null).show();
                 }).show();
         });
-        TextView plus = Ui.label(this, "+", 26, 0xFF80C6FF, false);
-        plus.setContentDescription("Přidat e-mailovou schránku");
-        plus.setGravity(Gravity.CENTER);
-        Ui.padding(this, plus, 0, 0, 0, 2);
-        plus.setBackground(Ui.bg(this, Ui.CARD, 14, 0xFF355978, 1));
-        plus.setOnClickListener(v -> addAccount());
-        header.addView(plus, Ui.lp(this, 48, 48));
         body.addView(header);
     }
 
@@ -322,7 +315,10 @@ public class MainActivity extends Activity {
 
     private void manualCheck() {
         if (running) return;
-        if (AppStore.all(this).isEmpty()) { addAccount(); return; }
+        if (AppStore.all(this).isEmpty()) {
+            Toast.makeText(this, "Nejdřív přidej schránku v nastavení.", Toast.LENGTH_SHORT).show();
+            return;
+        }
         running = true; render();
         new Thread(() -> {
             try { MailChecker.checkAll(getApplicationContext()); }
