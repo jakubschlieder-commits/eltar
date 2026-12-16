@@ -1,0 +1,68 @@
+name: Test signed ELTAR Mail on Android
+on:
+  push:
+    branches: [main]
+    paths: ['downloads/ELTAR-Mail-1.2.1.apk', '.github/workflows/test-apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify APK signature
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs downloads/ELTAR-Mail-1.2.1.apk
+      - name: Start clean Android 15 emulator
+        run: |
+          sudo chmod 666 /dev/kvm
+          sdkmanager "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
+          echo no | avdmanager create avd -n mailtest -k "system-images;android-35;google_apis;x86_64" -d pixel_6
+          "$ANDROID_HOME/emulator/emulator" -avd mailtest -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none > emulator.log 2>&1 &
+          timeout 180 adb wait-for-device || { tail -50 emulator.log; exit 1; }
+          timeout 180 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          adb shell input keyevent 82
+      - name: Install and check the home screen and form
+        run: |
+          adb install -g downloads/ELTAR-Mail-1.2.1.apk
+          adb shell am start -W -n cz.eltar.mail.app/cz.eltar.mail.MainActivity
+          sleep 3
+          screen() {
+            adb shell uiautomator dump /sdcard/mail.xml
+            adb pull /sdcard/mail.xml "$1.xml"
+            adb exec-out screencap -p > "$1.png"
+          }
+          screen home
+          grep -q "Zkontrolovat teď" home.xml
+          grep -q "Zatím bez kontroly" home.xml
+          if grep -Eq 'Hlídané schránky|schránek hlídáno|PŘIPRAVENO' home.xml; then exit 1; fi
+          adb shell cmd connectivity airplane-mode enable
+          sleep 3
+          screen offline
+          grep -q CHYBA offline.xml
+          adb shell cmd connectivity airplane-mode disable
+          sleep 5
+          screen restored
+          grep -q 'OK' restored.xml
+          python3 - <<'PY'
+          import re, subprocess, xml.etree.ElementTree as ET
+          plus = ET.parse("restored.xml").find(".//node[@content-desc='Přidat e-mailovou schránku']")
+          x, y, x2, y2 = map(int, re.findall(r'\d+',plus.get("bounds")))
+          subprocess.run(["adb","shell","input","tap",str((x+x2)//2),str((y+y2)//2)],check=True)
+          PY
+          sleep 1
+          screen settings
+          grep -q 'IMAP SERVER' settings.xml
+          if grep -q 'RYCHLÁ PŘEDVOLBA' settings.xml; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Mail-UI
+          path: |
+            *.png
+            *.xml
+          retention-days: 1

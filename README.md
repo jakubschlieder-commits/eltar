@@ -1,6 +1,6 @@
 # ELTAR Mail — Android aplikace (zdrojový projekt)
 
-**Verze 1.2.0, minimum Android 8.0 (API 26).**
+**Verze 1.2.1, minimum Android 8.0 (API 26).**
 
 ELTAR Mail slouží pouze ke sledování doručených zpráv ve více schránkách. Na hlavní obrazovce je u každé schránky počet e-mailů doručených dnes od místní půlnoci. Nově zachycené e-maily se hlásí systémovou notifikací.
 
@@ -23,9 +23,13 @@ ELTAR Mail slouží pouze ke sledování doručených zpráv ve více schránká
 
 ## APK a sestavení
 
-**[Stáhnout ELTAR Mail 1.2.0 APK](downloads/ELTAR-Mail-1.2.0.apk)**
+**[Stáhnout ELTAR Mail 1.2.1 APK](https://github.com/jakubschlieder-commits/eltar/raw/main/downloads/ELTAR-Mail-1.2.1.apk)**
 
-Hotový instalační soubor **ELTAR-Mail-1.2.0.apk** vytváří GitHub Actions po každé změně v hlavní větvi. V repozitáři otevři **Actions → Build ELTAR Mail APK** a u posledního úspěšného běhu stáhni artefakt **ELTAR-Mail-APK**.
+Stáhni podepsané APK z odkazu výše a povol oznámení. Verze 1.2.1 má vlastní stálý podpis a identifikátor `cz.eltar.mail.app`. Může běžet vedle původní vývojové verze 1.2.0. Schránky je potřeba zadat znovu. Před odstraněním staré aplikace si v nové ověř připojení. Při současném provozu obou verzí se mohou oznámení zobrazovat dvakrát.
+
+Zelené **OK** znamená, že je dostupný internet a žádná zapnutá schránka nehlásí chybu. Červená **CHYBA** označuje výpadek připojení nebo neúspěšnou kontrolu zapnuté schránky. Pod tlačítkem je čas posledního pokusu o kontrolu včetně neúspěšného. Bez první kontroly se místo času zobrazí „Zatím bez kontroly“.
+
+GitHub Actions sestaví nepodepsanou verzi pro místní podpis. Soukromý klíč do repozitáře nepatří.
 
 Projekt lze sestavit také ručně v Android Studiu:
 
@@ -40,7 +44,7 @@ Projekt používá Android Gradle Plugin 8.13.2 a Gradle 8.13. V projektu je dro
 ## Používání
 
 1. Na hlavní obrazovce stiskni `+` a vyplň název, e-mail, IMAP server a heslo.
-2. Pro Seznam a Centrum použij předvolbu serveru; u jiných schránek zkontroluj správný IMAP hostname u provozovatele hostingu. Zadej **heslo pro aplikaci**, pokud jej poskytovatel vyžaduje, a povol přístup přes IMAP.
+2. Zadej adresu IMAP serveru podle pokynů poskytovatele e-mailu. Zadej **heslo pro aplikaci**, pokud jej poskytovatel vyžaduje, a povol přístup přes IMAP.
 3. Přidej zabezpečenou adresu webmailu a volitelně vlastní ikonu. Stiskni **Přidat a začít hlídat**.
 4. Proběhne první kontrola a zobrazí se dnešní počet. Další nové e-maily se oznámí systémovou notifikací.
 5. Klepnutí na kartu schránky otevře její webmail ve výchozím prohlížeči. Tři tečky napravo otevřou úpravu, pozastavení nebo smazání schránky.

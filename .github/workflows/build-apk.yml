@@ -3,7 +3,7 @@ name: Build ELTAR Mail APK
 on:
   push:
     branches: [main]
-    paths-ignore: ['README.md', 'downloads/**']
+    paths-ignore: ['README.md', 'downloads/**', '.github/workflows/test-apk.yml']
   workflow_dispatch:
 
 permissions:
