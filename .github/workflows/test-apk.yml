@@ -2,7 +2,7 @@ name: Test signed ELTAR Mail on Android
 on:
   push:
     branches: [main]
-    paths: ['downloads/ELTAR-Mail-1.2.1.apk', '.github/workflows/test-apk.yml']
+    paths: ['downloads/ELTAR-Mail-1.2.2.apk', '.github/workflows/test-apk.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,7 +16,7 @@ jobs:
           persist-credentials: false
       - name: Verify APK signature
         run: |
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs downloads/ELTAR-Mail-1.2.1.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs downloads/ELTAR-Mail-1.2.2.apk
       - name: Start clean Android 15 emulator
         run: |
           sudo chmod 666 /dev/kvm
@@ -44,6 +44,8 @@ jobs:
       - name: Install and check the home screen and form
         run: |
           adb install -g downloads/ELTAR-Mail-1.2.1.apk
+          adb install -r -g downloads/ELTAR-Mail-1.2.2.apk
+          adb shell dumpsys package cz.eltar.mail.app | grep 'versionName=1.2.2'
           adb shell am start -W -n cz.eltar.mail.app/cz.eltar.mail.MainActivity
           sleep 3
           screen() {
@@ -63,6 +65,8 @@ jobs:
             adb exec-out screencap -p > "$1.png"
           }
           screen home
+          if grep -Fq 'text="+"' home.xml || grep -Fq 'Klepni na +' home.xml; then exit 1; fi
+          grep -q 'V nastavení vyber' home.xml
           grep -q "Zkontrolovat teď" home.xml
           grep -q "Zatím bez kontroly" home.xml
           if grep -Eq 'Hlídané schránky|schránek hlídáno|PŘIPRAVENO' home.xml; then exit 1; fi
@@ -82,12 +86,21 @@ jobs:
           adb shell svc data enable
           sleep 10
           screen restored
-          python3 - <<'PY'
-          import re, subprocess, xml.etree.ElementTree as ET
-          plus = ET.parse("restored.xml").find(".//node[@content-desc='Přidat e-mailovou schránku']")
-          x, y, x2, y2 = map(int, re.findall(r'\d+',plus.get("bounds")))
+          tap() {
+            python3 - "$1.xml" "$2" "$3" <<'PY'
+          import re, subprocess, sys, xml.etree.ElementTree as ET
+          node = next(n for n in ET.parse(sys.argv[1]).iter("node") if n.get(sys.argv[2]) == sys.argv[3])
+          x, y, x2, y2 = map(int, re.findall(r'\d+',node.get("bounds")))
           subprocess.run(["adb","shell","input","tap",str((x+x2)//2),str((y+y2)//2)],check=True)
           PY
+            sleep 1
+          }
+          tap restored text "Zkontrolovat teď"
+          screen empty
+          grep -q 'Zatím bez kontroly' empty.xml
+          tap empty content-desc "Nastavení"
+          screen menu
+          tap menu text "Přidat schránku"
           sleep 1
           screen settings
           grep -q 'IMAP SERVER' settings.xml
